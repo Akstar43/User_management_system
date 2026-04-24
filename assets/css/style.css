@@ -1,0 +1,50 @@
+/* AfriTech Solutions Ltd - custom Styles */
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f8f9fa;
+    color: #333;
+}
+
+/* Form controls and cards standard styling */
+.card {
+    border: 1px solid #ddd;
+    margin-bottom: 20px;
+}
+
+/* Navbar simplification */
+.navbar-brand {
+    font-weight: bold;
+}
+
+/* Login Page Styling - Standard student project look */
+.login-container {
+    background-color: #000000;
+    padding-top: 100px;
+    min-height: 100vh;
+}
+
+.login-card {
+    margin: 0 auto;
+    max-width: 400px;
+    background: white;
+    border: 1px solid #ccc;
+    padding: 20px;
+}
+
+/* Dashboard Stat Cards */
+.stat-card {
+    border-radius: 5px;
+}
+
+/* Table Styling */
+.table thead {
+    background-color: #eee;
+}
+
+/* Print Friendly Layout */
+@media print {
+    .navbar, .btn, .no-print, .breadcrumb, .alert {
+        display: none !important;
+    }
+}
