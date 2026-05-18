@@ -1,33 +1,37 @@
--- Create Database
-CREATE DATABASE IF NOT EXISTS afritech_db;
-USE afritech_db;
-
--- Users Table
-CREATE TABLE IF NOT EXISTS users (
+-- 1. Create specialized security tables
+CREATE TABLE IF NOT EXISTS two_factor_auth (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    full_name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    username VARCHAR(50) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    role ENUM('admin', 'user') DEFAULT 'user',
-    status ENUM('active', 'inactive') DEFAULT 'active',
-    two_factor_code VARCHAR(6) DEFAULT NULL,
-    two_factor_expires DATETIME DEFAULT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    user_id INT NOT NULL,
+    code VARCHAR(6) DEFAULT NULL,
+    expires_at DATETIME DEFAULT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- Activity Logs Table
-CREATE TABLE IF NOT EXISTS activity_logs (
+CREATE TABLE IF NOT EXISTS account_status (
+    user_id INT PRIMARY KEY,
+    status ENUM('active', 'inactive', 'suspended') DEFAULT 'active',
+    failed_attempts INT DEFAULT 0,
+    locked_until DATETIME DEFAULT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT,
-    action VARCHAR(255) NOT NULL,
-    details TEXT,
+    user_id INT NOT NULL,
+    session_id VARCHAR(255) NOT NULL,
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- Initial Admin User (Password: admin123)
--- In a real app, the user would change this password immediately.
-INSERT INTO users (full_name, email, username, password, role) 
-VALUES ('System Admin', 'admin@afritech.com', 'admin', '$2y$10$OaqUsv9E4pqWhcE9K3vyO.u/wbzGDTQgviHHmTkumjNWVrhohBrb2', 'admin')
-ON DUPLICATE KEY UPDATE username=username;
+-- 2. Move your existing data to the new tables
+INSERT INTO account_status (user_id, status)
+SELECT id, status FROM users;
+
+-- 3. Remove the old columns from the users table
+ALTER TABLE users DROP COLUMN status;
+ALTER TABLE users DROP COLUMN two_factor_code;
+ALTER TABLE users DROP COLUMN two_factor_expires;

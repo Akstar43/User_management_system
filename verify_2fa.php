@@ -19,19 +19,22 @@ $user_id = $_SESSION['temp_user_id'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $code = sanitize($_POST['code']);
 
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
+    // Check code in two_factor_auth table joined with users
+    $stmt = $pdo->prepare("SELECT u.*, t.code, t.expires_at FROM users u 
+                          JOIN two_factor_auth t ON u.id = t.user_id 
+                          WHERE u.id = ?");
     $stmt->execute([$user_id]);
     $user = $stmt->fetch();
 
-    if ($user && $user['two_factor_code'] === $code && strtotime($user['two_factor_expires']) > time()) {
+    if ($user && $user['code'] === $code && strtotime($user['expires_at']) > time()) {
         // Success! Finalize Login
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['user_name'] = $user['full_name'];
         $_SESSION['user_role'] = $user['role'];
         $_SESSION['2fa_verified'] = true;
 
-        // Clear 2FA code
-        $updateStmt = $pdo->prepare("UPDATE users SET two_factor_code = NULL, two_factor_expires = NULL WHERE id = ?");
+        // Clear 2FA code from two_factor_auth table
+        $updateStmt = $pdo->prepare("DELETE FROM two_factor_auth WHERE user_id = ?");
         $updateStmt->execute([$user_id]);
 
         // Log Activity
@@ -47,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -55,6 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
+
 <body class="login-container">
 
     <div class="login-card shadow-lg">
@@ -72,7 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <form method="POST" action="">
             <div class="mb-4">
-                <input type="text" class="form-control form-control-lg text-center fw-bold" id="code" name="code" placeholder="000000" maxlength="6" required pattern="\d{6}">
+                <input type="text" class="form-control form-control-lg text-center fw-bold" id="code" name="code"
+                    placeholder="000000" maxlength="6" required pattern="\d{6}">
             </div>
             <button type="submit" class="btn btn-primary w-100 btn-lg shadow-sm">Verify Code</button>
         </form>
@@ -84,4 +90,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 </body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+
 </html>

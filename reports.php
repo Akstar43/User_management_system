@@ -9,8 +9,11 @@ if (!isAdmin()) {
     redirect('index.php');
 }
 
-// Fetch all users for report
-$stmt = $pdo->query("SELECT id, full_name, email, username, role, status, created_at FROM users ORDER BY full_name ASC");
+// Fetch all users for report with status from account_status
+$stmt = $pdo->query("SELECT u.id, u.full_name, u.email, u.username, u.role, s.status, u.created_at 
+                     FROM users u 
+                     JOIN account_status s ON u.id = s.user_id 
+                     ORDER BY u.full_name ASC");
 $users = $stmt->fetchAll();
 ?>
 
@@ -35,7 +38,8 @@ $users = $stmt->fetchAll();
 
 <div class="card">
     <div class="card-header bg-white py-3 no-print">
-        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-file-contract me-2 text-primary"></i> Registered Users Summary</h5>
+        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-file-contract me-2 text-primary"></i> Registered Users Summary
+        </h5>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -52,20 +56,22 @@ $users = $stmt->fetchAll();
                     </tr>
                 </thead>
                 <tbody>
-                    <?php $count = 1; foreach ($users as $u): ?>
-                    <tr>
-                        <td><?php echo $count++; ?></td>
-                        <td class="fw-bold"><?php echo $u['full_name']; ?></td>
-                        <td><?php echo $u['username']; ?></td>
-                        <td><?php echo $u['email']; ?></td>
-                        <td><?php echo ucfirst($u['role']); ?></td>
-                        <td>
-                             <span class="<?php echo $u['status'] == 'active' ? 'text-success' : 'text-danger'; ?> fw-bold">
-                                <?php echo ucfirst($u['status']); ?>
-                            </span>
-                        </td>
-                        <td><?php echo date('Y-m-d', strtotime($u['created_at'])); ?></td>
-                    </tr>
+                    <?php $count = 1;
+                    foreach ($users as $u): ?>
+                        <tr>
+                            <td><?php echo $count++; ?></td>
+                            <td class="fw-bold"><?php echo $u['full_name']; ?></td>
+                            <td><?php echo $u['username']; ?></td>
+                            <td><?php echo $u['email']; ?></td>
+                            <td><?php echo ucfirst($u['role']); ?></td>
+                            <td>
+                                <span
+                                    class="<?php echo $u['status'] == 'active' ? 'text-success' : 'text-danger'; ?> fw-bold">
+                                    <?php echo ucfirst($u['status']); ?>
+                                </span>
+                            </td>
+                            <td><?php echo date('Y-m-d', strtotime($u['created_at'])); ?></td>
+                        </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>

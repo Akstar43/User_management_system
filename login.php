@@ -12,22 +12,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = sanitize($_POST['username']);
     $password = $_POST['password'];
 
-    // Find user by username or email
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ? OR email = ?");
+    // Find user by username or email with their status
+    $stmt = $pdo->prepare("SELECT u.*, s.status FROM users u JOIN account_status s ON u.id = s.user_id WHERE u.username = ? OR u.email = ?");
     $stmt->execute([$username, $username]);
     $user = $stmt->fetch();
 
     if ($user && password_verify($password, $user['password'])) {
-        if ($user['status'] === 'inactive') {
-            $error = "Your account is inactive. Please contact the administrator.";
+        if ($user['status'] === 'inactive' || $user['status'] === 'suspended') {
+            $error = "Your account is " . $user['status'] . ". Please contact the administrator.";
         } else {
             // Success! Generate 2FA code
             $two_factor_code = generate2FACode();
             $expires = date('Y-m-d H:i:s', strtotime('+10 minutes'));
 
-            // Update user with 2FA code
-            $updateStmt = $pdo->prepare("UPDATE users SET two_factor_code = ?, two_factor_expires = ? WHERE id = ?");
-            $updateStmt->execute([$two_factor_code, $expires, $user['id']]);
+            // Clear old codes and insert new 2FA code into two_factor_auth table
+            $clearStmt = $pdo->prepare("DELETE FROM two_factor_auth WHERE user_id = ?");
+            $clearStmt->execute([$user['id']]);
+            
+            $updateStmt = $pdo->prepare("INSERT INTO two_factor_auth (user_id, code, expires_at) VALUES (?, ?, ?)");
+            $updateStmt->execute([$user['id'], $two_factor_code, $expires]);
+
+            // Track session in user_sessions table
+            $session_id = session_id();
+            $ip_address = $_SERVER['REMOTE_ADDR'];
+            $user_agent = $_SERVER['HTTP_USER_AGENT'];
+            
+            $sessionStmt = $pdo->prepare("INSERT INTO user_sessions (user_id, session_id, ip_address, user_agent) VALUES (?, ?, ?, ?)");
+            $sessionStmt->execute([$user['id'], $session_id, $ip_address, $user_agent]);
 
             // Attempt to send email
             $mailSent = send2FACode($user['email'], $two_factor_code);
@@ -47,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -55,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
+
 <body class="login-container">
 
     <div class="login-card shadow">
@@ -85,4 +98,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
 </body>
+
 </html>

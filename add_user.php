@@ -20,12 +20,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = sanitize($_POST['status']);
 
     try {
-        $stmt = $pdo->prepare("INSERT INTO users (full_name, email, username, password, role, status) VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$full_name, $email, $username, $password, $role, $status]);
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare("INSERT INTO users (full_name, email, username, password, role) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$full_name, $email, $username, $password, $role]);
+        
+        $new_user_id = $pdo->lastInsertId();
+
+        $statusStmt = $pdo->prepare("INSERT INTO account_status (user_id, status) VALUES (?, ?)");
+        $statusStmt->execute([$new_user_id, $status]);
+
+        $pdo->commit();
         
         logActivity($_SESSION['user_id'], 'CREATE_USER', "Created new user: $username");
         redirect('users.php?msg=added');
     } catch (PDOException $e) {
+        $pdo->rollBack();
         if ($e->getCode() == 23000) {
             $error = "Username or Email already exists.";
         } else {

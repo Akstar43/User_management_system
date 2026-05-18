@@ -13,7 +13,7 @@ if (!isLoggedIn()) {
 $stmt = $pdo->query("SELECT COUNT(*) FROM users");
 $total_users = $stmt->fetchColumn();
 
-$stmt = $pdo->query("SELECT COUNT(*) FROM users WHERE status = 'active'");
+$stmt = $pdo->query("SELECT COUNT(*) FROM account_status WHERE status = 'active'");
 $active_users = $stmt->fetchColumn();
 
 $stmt = $pdo->query("SELECT COUNT(*) FROM activity_logs");
@@ -91,11 +91,11 @@ $recent_logs = $stmt->fetchAll();
                         </thead>
                         <tbody>
                             <?php foreach ($recent_logs as $log): ?>
-                            <tr>
-                                <td><?php echo $log['full_name'] ?: 'System'; ?></td>
-                                <td><?php echo $log['action']; ?></td>
-                                <td><?php echo date('M d, H:i', strtotime($log['created_at'])); ?></td>
-                            </tr>
+                                <tr>
+                                    <td><?php echo $log['full_name'] ?: 'System'; ?></td>
+                                    <td><?php echo $log['action']; ?></td>
+                                    <td><?php echo date('M d, H:i', strtotime($log['created_at'])); ?></td>
+                                </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>
